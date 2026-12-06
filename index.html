@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DOPAMINE LOCK</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- iPhoneホーム画面追加用設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body>
+  <div class="container">
+    <!-- ヘッダー -->
+    <header>
+      <div class="status-bar">
+        <span id="current-time">00:00</span>
+        <span class="badge" id="mode-badge">SYSTEM ACTIVE</span>
+      </div>
+    </header>
+
+    <!-- ① 23:30〜翌7:00 強制ロック＆5分カウントダウン画面 -->
+    <section id="screen-night-lock" class="screen hidden">
+      <div class="alert-box">
+        <p class="sergeant-tag">【警告：夜間強制ロック中】</p>
+        <h1 class="sergeant-msg">甘えるな。<br>今すぐスマホを置いて目を閉じろ。</h1>
+        <p class="sub-msg">23:30を過ぎている。ここで画面を見続ければ明日の集中力もパフォーマンスもゴミになる。5分間、一切の操作を禁ずる。</p>
+      </div>
+     
+      <div class="timer-circle">
+        <span id="night-timer">05:00</span>
+        <span class="timer-label">強制待機残り時間</span>
+      </div>
+
+      <div id="night-complete-msg" class="hidden">
+        <p class="complete-text">5分経過した。もう画面を見る理由はどこにもない。<br>電源を切って寝ろ。おやすみ。</p>
+      </div>
+    </section>
+
+    <!-- ② 日中用：関所ゲート画面 -->
+    <section id="screen-day-gate" class="screen hidden">
+      <div class="sergeant-box">
+        <p class="sergeant-tag">【関所：目的確認】</p>
+        <h1 class="sergeant-msg">何のために開いた？<br>目的のない視聴は時間のドブ捨てだ。</h1>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn btn-primary" onclick="showScreen('screen-youtube-prep')">
+          🔍 YouTubeで調べものをする<br><small>（Step 2で検索専用画面を実装予定）</small>
+        </button>
+
+        <button class="btn btn-warning" onclick="startInstaMode()">
+          📱 Instagramで用事を済ませる<br><small>（5分タイマー強制起動・リール禁止）</small>
+        </button>
+
+        <button class="btn btn-ignite" onclick="startIgniteMode()">
+          🔥 やっぱり閉じてやるべきことをやる<br><small>（2分着火アクションへ）</small>
+        </button>
+      </div>
+    </section>
+
+    <!-- ③ Instagram 5分制限モード画面 -->
+    <section id="screen-insta" class="screen hidden">
+      <div class="sergeant-box">
+        <p class="sergeant-tag">【INSTAGRAM 制限任務】</p>
+        <h1 class="sergeant-msg">用事だけ済ませて即戻れ。<br>リールタブには指一本触れるな。</h1>
+      </div>
+
+      <div class="timer-circle small">
+        <span id="insta-timer">05:00</span>
+        <span class="timer-label">ミッション残り時間</span>
+      </div>
+
+      <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="btn btn-warning" id="open-insta-link">
+        Web版Instagramを開く ↗
+      </a>
+
+      <button class="btn btn-secondary" onclick="finishInstaEarly()">
+        用事が終わった（任務完了）
+      </button>
+    </section>
+
+    <!-- ④ 2分着火モード（帰宅後・フリーズ対策） -->
+    <section id="screen-ignite" class="screen hidden">
+      <div class="sergeant-box">
+        <p class="sergeant-tag">【2分着火プロトコル】</p>
+        <h1 class="sergeant-msg">考えるな、まず2分だけ動け。</h1>
+        <p class="sub-msg">脳が動かないのは最初の1歩が重いからだ。以下の指令を今すぐ実行しろ。</p>
+      </div>
+
+      <div class="mission-card">
+        <p class="mission-label">現在の指令：</p>
+        <h2 id="ignite-task-text">懸垂バーに1回ぶら下がる</h2>
+        <button class="btn-text" onclick="pickRandomTask()">別の指令に変える ↻</button>
+      </div>
+
+      <div class="timer-circle small">
+        <span id="ignite-timer">02:00</span>
+        <span class="timer-label">着火カウントダウン</span>
+      </div>
+
+      <button class="btn btn-ignite" id="ignite-start-btn" onclick="runIgniteTimer()">
+        今すぐ開始する（2分）
+      </button>
+      <button class="btn btn-secondary" onclick="goHome()">
+        関所に戻る
+      </button>
+    </section>
+
+    <!-- ⑤ YouTube準備画面（Step 2でここに検索機能を実装） -->
+    <section id="screen-youtube-prep" class="screen hidden">
+      <div class="sergeant-box">
+        <p class="sergeant-tag">【YouTube 検索専用モード（準備中）】</p>
+        <h1 class="sergeant-msg">次のStep 2でここに<br>「ショート動画完全消滅・検索専用画面」を作るぞ。</h1>
+        <p class="sub-msg">今はまだ検索機能が未実装だから、どうしても調べる必要がないなら閉じろ！</p>
+      </div>
+      <button class="btn btn-secondary" onclick="goHome()">関所に戻る</button>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
