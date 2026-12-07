@@ -5,13 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>DOPAMINE LOCK</title>
   <link rel="stylesheet" href="style.css">
-  <!-- iPhoneホーム画面追加用設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
 <body>
   <div class="container">
-    <!-- ヘッダー -->
     <header>
       <div class="status-bar">
         <span id="current-time">00:00</span>
@@ -19,21 +17,40 @@
       </div>
     </header>
 
-    <!-- ① 23:30〜翌7:00 強制ロック＆5分カウントダウン画面 -->
+    <!-- ① 23:30〜翌7:00 7分間強制ロック画面 -->
     <section id="screen-night-lock" class="screen hidden">
       <div class="alert-box">
-        <p class="sergeant-tag">【警告：夜間強制ロック中】</p>
+        <p class="sergeant-tag">【警告：夜間7分強制ロック中】</p>
         <h1 class="sergeant-msg">甘えるな。<br>今すぐスマホを置いて目を閉じろ。</h1>
-        <p class="sub-msg">23:30を過ぎている。ここで画面を見続ければ明日の集中力もパフォーマンスもゴミになる。5分間、一切の操作を禁ずる。</p>
-      </div>
-     
-      <div class="timer-circle">
-        <span id="night-timer">05:00</span>
-        <span class="timer-label">強制待機残り時間</span>
+        <p class="sub-msg" id="night-slot-info">この30分枠の7分間は操作を禁ずる。ここで夜更かしコースに入れば明日のパフォーマンスは崩壊する。</p>
       </div>
 
-      <div id="night-complete-msg" class="hidden">
-        <p class="complete-text">5分経過した。もう画面を見る理由はどこにもない。<br>電源を切って寝ろ。おやすみ。</p>
+      <div class="timer-circle">
+        <span id="night-timer">07:00</span>
+        <span class="timer-label">強制待機残り時間（7分）</span>
+      </div>
+
+      <div id="night-complete-box" class="hidden">
+        <p class="complete-text">7分経過した。今回のロックは解除だ。<br>本当に必要な用事だけ済ませろ。次の30分でまた判定が入る。</p>
+        <button class="btn btn-secondary" onclick="checkTimeAndRoute()">状態を再確認する</button>
+      </div>
+    </section>
+
+    <!-- ①-B 夜間ロック解除済み（次の30分枠になるまでは自由・必要用件OK） -->
+    <section id="screen-night-free" class="screen hidden">
+      <div class="sergeant-box">
+        <p class="sergeant-tag">【夜間：現30分枠ロック解除中】</p>
+        <h1 class="sergeant-msg">今はロック解除中だ。<br>必要な用事があるなら手短に済ませろ。</h1>
+        <p class="sub-msg" id="next-slot-countdown">次の30分判定まで：--分--秒</p>
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn btn-ignite" onclick="startUrgeBrakeMode()">
+          🛑 オナニー衝動が来ている（3分クールダウン）
+        </button>
+        <button class="btn btn-primary" onclick="showScreen('screen-day-gate')">
+          関所メニューを開く
+        </button>
       </div>
     </section>
 
@@ -56,6 +73,10 @@
         <button class="btn btn-ignite" onclick="startIgniteMode()">
           🔥 やっぱり閉じてやるべきことをやる<br><small>（2分着火アクションへ）</small>
         </button>
+
+        <button class="btn btn-secondary" onclick="startUrgeBrakeMode()">
+          🛑 性欲・オナニー衝動を抑える（3分ブレーキ）
+        </button>
       </div>
     </section>
 
@@ -71,7 +92,7 @@
         <span class="timer-label">ミッション残り時間</span>
       </div>
 
-      <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="btn btn-warning" id="open-insta-link">
+      <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="btn btn-warning">
         Web版Instagramを開く ↗
       </a>
 
@@ -80,7 +101,7 @@
       </button>
     </section>
 
-    <!-- ④ 2分着火モード（帰宅後・フリーズ対策） -->
+    <!-- ④ 2分着火モード -->
     <section id="screen-ignite" class="screen hidden">
       <div class="sergeant-box">
         <p class="sergeant-tag">【2分着火プロトコル】</p>
@@ -103,18 +124,45 @@
         今すぐ開始する（2分）
       </button>
       <button class="btn btn-secondary" onclick="goHome()">
-        関所に戻る
+        戻る
       </button>
     </section>
 
-    <!-- ⑤ YouTube準備画面（Step 2でここに検索機能を実装） -->
+    <!-- ⑤ オナニー衝動ブレーキ（3分クールダウン＆連鎖遮断） -->
+    <section id="screen-urge-brake" class="screen hidden">
+      <div class="alert-box">
+        <p class="sergeant-tag">【衝動ブレーキ：連鎖遮断プロトコル】</p>
+        <h1 class="sergeant-msg">衝動に流されるな。<br>その後の夜更かしと自己嫌悪を想像しろ。</h1>
+        <p class="sub-msg">性的衝動のピークは数分で波が引く。3分間待って、頭を冷やせ。手を動かすなら別の行動にしろ。</p>
+      </div>
+
+      <div class="mission-card">
+        <p class="mission-label">衝動を逃がす代替アクション：</p>
+        <h2 id="urge-task-text">冷たい水をコップ1杯飲んで席を立つ</h2>
+        <button class="btn-text" onclick="pickRandomUrgeTask()">別の代替案に変える ↻</button>
+      </div>
+
+      <div class="timer-circle small">
+        <span id="urge-timer">03:00</span>
+        <span class="timer-label">クールダウン残り時間</span>
+      </div>
+
+      <button class="btn btn-ignite" id="urge-start-btn" onclick="runUrgeTimer()">
+        3分間クールダウンを開始する
+      </button>
+      <button class="btn btn-secondary" onclick="goHome()">
+        戻る
+      </button>
+    </section>
+
+    <!-- ⑥ YouTube準備画面（Step 2で実装） -->
     <section id="screen-youtube-prep" class="screen hidden">
       <div class="sergeant-box">
         <p class="sergeant-tag">【YouTube 検索専用モード（準備中）】</p>
         <h1 class="sergeant-msg">次のStep 2でここに<br>「ショート動画完全消滅・検索専用画面」を作るぞ。</h1>
         <p class="sub-msg">今はまだ検索機能が未実装だから、どうしても調べる必要がないなら閉じろ！</p>
       </div>
-      <button class="btn btn-secondary" onclick="goHome()">関所に戻る</button>
+      <button class="btn btn-secondary" onclick="goHome()">戻る</button>
     </section>
   </div>
 
