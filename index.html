@@ -41,7 +41,7 @@
       <div class="sergeant-box">
         <p class="sergeant-tag">【夜間：現30分枠ロック解除中】</p>
         <h1 class="sergeant-msg">今はロック解除中だ。<br>必要な用事があるなら手短に済ませろ。</h1>
-        <p class="sub-msg" id="next-slot-countdown">次の30分判定まで：--分--秒</p>
+        <p class="sub-msg" id="next-slot-countdown">次の30分再判定まで：--分--秒</p>
       </div>
 
       <div class="action-buttons">
@@ -62,8 +62,8 @@
       </div>
 
       <div class="action-buttons">
-        <button class="btn btn-primary" onclick="showScreen('screen-youtube-prep')">
-          🔍 YouTubeで調べものをする<br><small>（Step 2で検索専用画面を実装予定）</small>
+        <button class="btn btn-primary" onclick="openYouTubeSearchMode()">
+          🔍 YouTubeで調べものをする<br><small>（検索専用・ショート動画除外）</small>
         </button>
 
         <button class="btn btn-warning" onclick="startInstaMode()">
@@ -92,7 +92,7 @@
         <span class="timer-label">ミッション残り時間</span>
       </div>
 
-      <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="btn btn-warning">
+      <a href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer" class="btn btn-warning" id="open-insta-link">
         Web版Instagramを開く ↗
       </a>
 
@@ -128,7 +128,7 @@
       </button>
     </section>
 
-    <!-- ⑤ オナニー衝動ブレーキ（3分クールダウン＆連鎖遮断） -->
+    <!-- ⑤ オナニー衝動ブレーキ（3分クールダウン） -->
     <section id="screen-urge-brake" class="screen hidden">
       <div class="alert-box">
         <p class="sergeant-tag">【衝動ブレーキ：連鎖遮断プロトコル】</p>
@@ -155,14 +155,28 @@
       </button>
     </section>
 
-    <!-- ⑥ YouTube準備画面（Step 2で実装） -->
-    <section id="screen-youtube-prep" class="screen hidden">
+    <!-- ⑥ YouTube 検索専用・ショート動画除外ビューア -->
+    <section id="screen-youtube" class="screen hidden">
       <div class="sergeant-box">
-        <p class="sergeant-tag">【YouTube 検索専用モード（準備中）】</p>
-        <h1 class="sergeant-msg">次のStep 2でここに<br>「ショート動画完全消滅・検索専用画面」を作るぞ。</h1>
-        <p class="sub-msg">今はまだ検索機能が未実装だから、どうしても調べる必要がないなら閉じろ！</p>
+        <p class="sergeant-tag">【YOUTUBE 検索専用モード】</p>
+        <h1 class="sergeant-msg">調べものだけしろ。<br>ショート動画と関連動画沼は遮断済みだ。</h1>
+        <p class="sub-msg">検索語を入れて調べろ。ダラダラ見るなら今すぐ戻れ。</p>
       </div>
-      <button class="btn btn-secondary" onclick="goHome()">戻る</button>
+
+      <div class="yt-search-box">
+        <input type="text" id="yt-query-input" placeholder="調べたいキーワードを入力..." onkeydown="if(event.key==='Enter') searchYouTube()">
+        <button class="btn btn-primary yt-search-btn" onclick="searchYouTube()">検索</button>
+      </div>
+
+      <div id="yt-player-wrap" class="yt-player-wrap hidden">
+        <iframe id="yt-iframe" src="" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        <button class="btn btn-secondary" onclick="closeYouTubePlayer()">検索結果に戻る</button>
+      </div>
+
+      <div id="yt-status" class="sub-msg"></div>
+      <div id="yt-results" class="yt-results"></div>
+
+      <button class="btn btn-secondary" onclick="goHome()">関所に戻る</button>
     </section>
   </div>
 
