@@ -1,4 +1,6 @@
 // ===== 設定値 =====
+const YOUTUBE_API_KEY = ""; // ここに自分のYouTube Data API v3キーを入れる
+
 const LOCK_DURATION_SEC = 7 * 60; // 夜間7分間（420秒）
 const NIGHT_END_HOUR = 7; // 翌朝7:00まで夜間30分スロット判定対象
 
@@ -33,7 +35,6 @@ window.addEventListener("DOMContentLoaded", () => {
   checkTimeAndRoute();
 });
 
-// 画面に復帰したとき（Safari/PWAに戻ったとき）にも即座に状態を再判定する
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) {
     updateClock();
@@ -169,24 +170,21 @@ function startNightFreeMode(slotId) {
   freeSlotInterval = setInterval(updateFreeText, 1000);
 }
 
-// ===== ② Instagram 5分制限＆時間切れ後15分再ロック（経過時刻ベース） =====
+// ===== ② Instagram 5分制限＆時間切れ後15分再ロック =====
 function startInstaMode() {
   if (getNightSlotId()) return checkTimeAndRoute();
 
-  // すでにセッションまたは再ロック中なら、それを優先して表示
   const allowEnd = Number(localStorage.getItem("instaAllowEndTime") || 0);
   const cooldownEnd = Number(localStorage.getItem("instaCooldownEndTime") || 0);
   const now = Date.now();
 
   if (now > allowEnd && now < cooldownEnd) {
-    // 再ロック中
     showScreen("screen-insta");
     renderInstaState();
     return;
   }
 
   if (now >= allowEnd) {
-    // 新規5分セッション開始
     const newAllowEnd = now + INSTA_ALLOW_SEC * 1000;
     const newCooldownEnd = newAllowEnd + INSTA_COOLDOWN_SEC * 1000;
     localStorage.setItem("instaAllowEndTime", String(newAllowEnd));
@@ -210,7 +208,6 @@ function renderInstaState() {
   const linkEl = document.getElementById("open-insta-link");
 
   if (now < allowEnd) {
-    // 5分利用可能時間中
     document.getElementById("mode-badge").textContent = "INSTA ACTIVE";
     tagEl.textContent = "【INSTAGRAM 5分制限中】";
     titleEl.innerHTML = "用事だけ済ませて即戻れ。<br>リールタブには指一本触れるな。";
@@ -220,17 +217,15 @@ function renderInstaState() {
     const secLeft = Math.ceil((allowEnd - now) / 1000);
     updateSimpleTimer("insta-timer", secLeft);
   } else if (now < cooldownEnd) {
-    // 5分経過 → 再ロック（クールダウン）中
     document.getElementById("mode-badge").textContent = "INSTA LOCKED";
     tagEl.textContent = "【時間切れ：INSTAGRAM 再ロック中】";
     titleEl.innerHTML = "5分経過した。もう終わりだ。<br>再ロック中につき閲覧は禁止する。";
     labelEl.textContent = "再ロック解除まで";
-    linkEl.classList.add("hidden"); // リンクを消して開かせない
+    linkEl.classList.add("hidden");
 
     const secLeft = Math.ceil((cooldownEnd - now) / 1000);
     updateSimpleTimer("insta-timer", secLeft);
   } else {
-    // 再ロック期間も終了 → 関所へ戻す
     clearInterval(instaInterval);
     localStorage.removeItem("instaAllowEndTime");
     localStorage.removeItem("instaCooldownEndTime");
@@ -240,8 +235,6 @@ function renderInstaState() {
 
 function finishInstaEarly() {
   clearInterval(instaInterval);
-  // 早く切り上げた場合も、連続で開き直せないように再ロックへ移行させるか、関所へ戻す
-  // ここでは再ロック状態にして無駄な再突入を防ぐ
   const now = Date.now();
   localStorage.setItem("instaAllowEndTime", String(now));
   localStorage.setItem("instaCooldownEndTime", String(now + INSTA_COOLDOWN_SEC * 1000));
@@ -317,6 +310,106 @@ function runUrgeTimer() {
   }, 1000);
 }
 
+// ===== ⑤ YouTube 検索専用・ショート動画除外 =====
+function openYouTubeSearchMode() {
+  if (getNightSlotId()) return checkTimeAndRoute();
+  document.getElementById("mode-badge").textContent = "YT SEARCH ONLY";
+  document.getElementById("yt-status").textContent = YOUTUBE_API_KEY
+    ? "キーワードを入力して検索しろ。"
+    : "注意: app.js の YOUTUBE_API_KEY が未設定だ。キーを設定してから検索しろ。";
+  showScreen("screen-youtube");
+}
+
+async function searchYouTube() {
+  const query = document.getElementById("yt-query-input").value.trim();
+  const statusEl = document.getElementById("yt-status");
+  const resultsEl = document.getElementById("yt-results");
+
+  if (!query) {
+    statusEl.textContent = "検索キーワードを入れろ。";
+    return;
+  }
+
+  if (!YOUTUBE_API_KEY) {
+    statusEl.textContent = "YOUTUBE_API_KEY が設定されていないため検索できない。";
+    return;
+  }
+
+  statusEl.textContent = "検索中...";
+  resultsEl.innerHTML = "";
+  closeYouTubePlayer();
+
+  try {
+    // 1. 動画検索（最大15件取得して、ショート動画判定のものを弾く）
+    const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=medium&maxResults=15&q=${encodeURIComponent(query)}&key=${encodeURIComponent(YOUTUBE_API_KEY)}`;
+    // ※ videoDuration=medium(4〜20分) や long(20分超) を使うと、60秒以下のショート動画をAPIレベルで除外しやすい
+    const res = await fetch(searchUrl);
+    if (!res.ok) {
+      throw new Error(`APIエラー (${res.status})`);
+    }
+    const data = await res.json();
+    const items = (data.items || []).filter(item => {
+      const title = (item.snippet?.title || "").toLowerCase();
+      return !title.includes("#shorts") && !title.includes("shorts");
+    });
+
+    if (items.length === 0) {
+      statusEl.textContent = "該当する通常動画が見つからなかった。別の言葉で検索しろ。";
+      return;
+    }
+
+    statusEl.textContent = `${items.length}件の通常動画を表示中（ショート動画除外済）。`;
+    resultsEl.innerHTML = "";
+
+    items.forEach(item => {
+      const videoId = item.id?.videoId;
+      const title = item.snippet?.title || "タイトル不明";
+      const channel = item.snippet?.channelTitle || "";
+      const thumb = item.snippet?.thumbnails?.medium?.url || "";
+      if (!videoId) return;
+
+      const btn = document.createElement("button");
+      btn.className = "yt-item";
+      btn.onclick = () => playYouTubeVideo(videoId);
+
+      const img = document.createElement("img");
+      img.src = thumb;
+      img.alt = title;
+
+      const info = document.createElement("div");
+      const titleDiv = document.createElement("div");
+      titleDiv.className = "yt-item-title";
+      titleDiv.textContent = title;
+
+      const chDiv = document.createElement("div");
+      chDiv.className = "yt-item-channel";
+      chDiv.textContent = channel;
+
+      info.appendChild(titleDiv);
+      info.appendChild(chDiv);
+      btn.appendChild(img);
+      btn.appendChild(info);
+      resultsEl.appendChild(btn);
+    });
+  } catch (err) {
+    statusEl.textContent = `検索に失敗した：${err.message}`;
+  }
+}
+
+function playYouTubeVideo(videoId) {
+  const wrap = document.getElementById("yt-player-wrap");
+  const iframe = document.getElementById("yt-iframe");
+  iframe.src = `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`;
+  wrap.classList.remove("hidden");
+}
+
+function closeYouTubePlayer() {
+  const wrap = document.getElementById("yt-player-wrap");
+  const iframe = document.getElementById("yt-iframe");
+  iframe.src = "";
+  wrap.classList.add("hidden");
+}
+
 function updateSimpleTimer(elementId, totalSec) {
   const min = String(Math.floor(totalSec / 60)).padStart(2, "0");
   const sec = String(totalSec % 60).padStart(2, "0");
@@ -327,5 +420,6 @@ function goHome() {
   clearInterval(instaInterval);
   clearInterval(igniteInterval);
   clearInterval(urgeInterval);
+  closeYouTubePlayer();
   checkTimeAndRoute();
 }
