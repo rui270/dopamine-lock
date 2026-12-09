@@ -314,7 +314,8 @@ function runUrgeTimer() {
 function openYouTubeSearchMode() {
   if (getNightSlotId()) return checkTimeAndRoute();
   document.getElementById("mode-badge").textContent = "YT SEARCH ONLY";
-  document.getElementById("yt-status").textContent = YOUTUBE_API_KEY
+  const cleanKey = YOUTUBE_API_KEY.trim();
+  document.getElementById("yt-status").textContent = cleanKey
     ? "キーワードを入力して検索しろ。"
     : "注意: app.js の YOUTUBE_API_KEY が未設定だ。キーを設定してから検索しろ。";
   showScreen("screen-youtube");
@@ -324,13 +325,14 @@ async function searchYouTube() {
   const query = document.getElementById("yt-query-input").value.trim();
   const statusEl = document.getElementById("yt-status");
   const resultsEl = document.getElementById("yt-results");
+  const cleanKey = YOUTUBE_API_KEY.trim();
 
   if (!query) {
     statusEl.textContent = "検索キーワードを入れろ。";
     return;
   }
 
-  if (!YOUTUBE_API_KEY) {
+  if (!cleanKey) {
     statusEl.textContent = "YOUTUBE_API_KEY が設定されていないため検索できない。";
     return;
   }
@@ -340,17 +342,19 @@ async function searchYouTube() {
   closeYouTubePlayer();
 
   try {
-    // 1. 動画検索（最大15件取得して、ショート動画判定のものを弾く）
-    const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoDuration=medium&maxResults=15&q=${encodeURIComponent(query)}&key=${encodeURIComponent(YOUTUBE_API_KEY)}`;
-    // ※ videoDuration=medium(4〜20分) や long(20分超) を使うと、60秒以下のショート動画をAPIレベルで除外しやすい
+    const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=15&q=${encodeURIComponent(query)}&key=${encodeURIComponent(cleanKey)}`;
     const res = await fetch(searchUrl);
-    if (!res.ok) {
-      throw new Error(`APIエラー (${res.status})`);
-    }
     const data = await res.json();
+
+    if (!res.ok) {
+      const detail = data.error?.message || `HTTP ${res.status}`;
+      throw new Error(`${res.status}: ${detail}`);
+    }
+
     const items = (data.items || []).filter(item => {
       const title = (item.snippet?.title || "").toLowerCase();
-      return !title.includes("#shorts") && !title.includes("shorts");
+      const desc = (item.snippet?.description || "").toLowerCase();
+      return !title.includes("#shorts") && !title.includes("shorts") && !desc.includes("#shorts");
     });
 
     if (items.length === 0) {
