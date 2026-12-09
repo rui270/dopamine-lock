@@ -1,5 +1,5 @@
 // ===== 設定値 =====
-const YOUTUBE_API_KEY = "AIzaSyC7eeSy7WGgAntytAH9K4K"; // ここに自分のYouTube Data API v3キーを入れる
+const YOUTUBE_API_KEY = "AIzaSyDZ7kHWfpAt3KKGenA2yvS6R9SSItfQe2s"; // ここに自分のYouTube Data API v3キーを入れる
 
 const LOCK_DURATION_SEC = 7 * 60; // 夜間7分間（420秒）
 const NIGHT_END_HOUR = 7; // 翌朝7:00まで夜間30分スロット判定対象
